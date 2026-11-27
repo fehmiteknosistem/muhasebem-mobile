@@ -220,7 +220,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     // MARK: - Biyometrik kayıt (Anahtar Zinciri, Face ID / Touch ID)
 
     private func biometryAvailable() -> Bool {
-        LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+        LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
     }
 
     private func keychainQuery(_ mode: String) -> [String: Any] {
@@ -253,7 +253,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         clearEnrollment()
         let context = LAContext()
         context.localizedCancelTitle = "İptal"
-        context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: "Giriş bilgilerini bu cihaza güvenle kaydet") { [weak self] success, _ in
+        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Giriş bilgilerini bu cihaza güvenle kaydet") { [weak self] success, _ in
             guard success, let self = self else { return }
             DispatchQueue.main.async { self.storeCredentials(mode: mode, email: email, password: password) }
         }
@@ -262,7 +262,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     private func storeCredentials(mode: String, email: String, password: String) {
         guard let data = try? JSONSerialization.data(withJSONObject: ["email": email, "password": password]) else { return }
         var error: Unmanaged<CFError>?
-        guard let access = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, .biometryCurrentSet, &error) else { return }
+        guard let access = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, .userPresence, &error) else { return }
         SecItemDelete(keychainQuery(mode) as CFDictionary)
         var query = keychainQuery(mode)
         query[kSecAttrAccessControl as String] = access
@@ -272,7 +272,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
 
     private func fillFromKeychain(_ mode: String) {
         guard biometryAvailable() else {
-            dispatchLocal("muhasebem:biometric-error", detail: "Bu cihazda güvenli biyometrik doğrulama kullanılamıyor.")
+            dispatchLocal("muhasebem:biometric-error", detail: "Bu cihazda Face ID veya telefon şifresi tanımlı değil.")
             return
         }
         guard credentialsSaved(mode) else {

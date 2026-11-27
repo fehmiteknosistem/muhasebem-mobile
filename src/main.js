@@ -35,9 +35,9 @@ app.innerHTML = `
    <div class="field"><label for="password">Şifre</label>
     <div class="input-wrap">${icon.lock}<input id="password" type="password" autocomplete="current-password" placeholder="Şifreniz" required><button type="button" id="toggle-password" class="icon-btn" aria-label="Şifreyi göster">${icon.eye}</button></div></div>
    <div class="options"><label><input id="remember" type="checkbox"> Beni hatırla</label><a href="${MODES.business.forgotUrl}" id="forgot">Şifremi unuttum</a></div>
-   <label class="biometric-opt"><input id="enable-biometric" type="checkbox"> Parmak izi / yüz ile hatırla</label>
+   <label class="biometric-opt"><input id="enable-biometric" type="checkbox"> Face ID ile hatırla</label>
    <button class="submit" type="submit" id="submit">İşletme hesabıyla giriş yap</button>
-   <button class="biometric-fill" id="biometric-fill" type="button"><span class="bio-icon">${icon.finger}</span>Parmak izi / Yüz ile giriş</button>
+   <button class="biometric-fill" id="biometric-fill" type="button"><span class="bio-icon">${icon.finger}</span>Face ID ile giriş</button>
    <p class="note" id="note" role="status"></p>
   </form>
   <div class="signup-footer"><span>Hesabınız yok mu?</span><a id="signup" href="${MODES.business.signupUrl}">İşletme kaydı oluştur</a></div>
@@ -156,7 +156,8 @@ window.addEventListener('muhasebem:biometric-status', (event) => {
  $('.biometric-opt').hidden = availability !== 'available';
  $('#biometric-fill').hidden = availability !== 'available';
  $('#biometric-fill').disabled = availability !== 'available' || saved !== 'saved';
- $('#enable-biometric').checked = false;
+ // iOS: kayıt yoksa "Face ID ile hatırla" varsayılan açık; şifreyle girişten sonra çıkışta Face ID ile tekrar giriş sunulur.
+ $('#enable-biometric').checked = availability === 'available' && saved !== 'saved';
 });
 window.addEventListener('muhasebem:biometric-filled', (event) => {
  const info = event.detail;
