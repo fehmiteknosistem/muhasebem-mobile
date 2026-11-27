@@ -3,6 +3,7 @@ import WebKit
 import Capacitor
 import LocalAuthentication
 import Security
+import UserNotifications
 
 /// Android MainActivity köprülerinin iOS karşılığı:
 /// - MuhasebemLogin: yerel giriş ekranındaki bilgilerle sunucudaki güvenli giriş sayfasını otomatik doldurur; siteyi Safari'de açar.
@@ -35,6 +36,8 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         controller.add(WeakScriptHandler(self), name: "muhasebem")
         controller.addUserScript(WKUserScript(source: Self.bridgeScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         NotificationCenter.default.addObserver(self, selector: #selector(pushTokenChanged), name: MuhasebemPushToken.didChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(notificationOpened(_:)), name: MuhasebemPushToken.opened, object: nil)
+        MuhasebemNotificationTap.shared.install()
     }
 
     // MARK: - Bildirim token'ı (yalnızca güvenilir /app/ sayfalarına)
@@ -43,11 +46,45 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         DispatchQueue.main.async { [weak self] in self?.injectPushToken() }
     }
 
+    private func isTrustedAppPage() -> Bool {
+        guard let url = webView?.url else { return false }
+        return url.scheme == "https" && url.host == remoteHost && url.path.hasPrefix("/app/")
+    }
+
     private func injectPushToken() {
-        guard let url = webView?.url, url.scheme == "https", url.host == remoteHost, url.path.hasPrefix("/app/") else { return }
-        let token = MuhasebemPushToken.current
-        guard !token.isEmpty else { return }
-        webView?.evaluateJavaScript("window.__muhasebemPushToken=\(Self.jsString(token));", completionHandler: nil)
+        guard isTrustedAppPage() else { return }
+        UNUserNotificationCenter.current().getNotificationSettings { [weak self] settings in
+            let permission: String
+            switch settings.authorizationStatus {
+            case .denied: permission = "denied"
+            case .notDetermined: permission = "prompt"
+            default: permission = "granted"
+            }
+            DispatchQueue.main.async {
+                guard let self = self, self.isTrustedAppPage() else { return }
+                var js = "window.__muhasebemPushPermission=\(Self.jsString(permission));"
+                let token = MuhasebemPushToken.current
+                if !token.isEmpty { js += "window.__muhasebemPushToken=\(Self.jsString(token));" }
+                self.webView?.evaluateJavaScript(js, completionHandler: nil)
+            }
+        }
+    }
+
+    // MARK: - Bildirime dokunma: bildirimdeki sayfayı aç
+
+    private var pendingNotificationPath: String?
+
+    @objc private func notificationOpened(_ note: Notification) {
+        guard let path = note.userInfo?["path"] as? String else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            if self.enteredApp, let url = URL(string: self.remoteBase + "/app" + path) {
+                self.webView?.load(URLRequest(url: url))
+            } else {
+                // Giriş yapılınca açılır.
+                self.pendingNotificationPath = path
+            }
+        }
     }
 
     // MARK: - Mesaj yönlendirme
@@ -155,6 +192,10 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         if !enteredApp {
             enteredApp = true
             completeEnrollmentIfRequested()
+        }
+        if let pending = pendingNotificationPath, let url = URL(string: remoteBase + "/app" + pending) {
+            pendingNotificationPath = nil
+            webView?.load(URLRequest(url: url))
         }
     }
 
@@ -343,7 +384,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         return;
       }
       if (location.protocol !== 'https:' || location.host !== 'muhasebem.net.tr') return;
-      window.MuhasebemPush = { getToken: function () { return String(window.__muhasebemPushToken || ''); } };
+      window.MuhasebemPush = { platform: 'ios', get permission() { return String(window.__muhasebemPushPermission || ''); }, getToken: function () { return String(window.__muhasebemPushToken || ''); } };
       window.MuhasebemPdf = { savePdf: function (b, n) { post('pdf', { data: String(b), name: String(n || 'fatura.pdf') }); } };
       var last = null;
       function report() { if (location.pathname !== last) { last = location.pathname; post('page', { path: last }); } }
@@ -411,4 +452,45 @@ class SafeAreaContainerViewController: UIViewController {
 
     override var childForStatusBarStyle: UIViewController? { bridgeController }
     override var childForStatusBarHidden: UIViewController? { bridgeController }
+}
+
+/// Bildirime dokunmayı yakalar; asıl işleyiciye (Capacitor) aynen iletir, bildirimdeki güvenli sayfa yolunu yayınlar.
+final class MuhasebemNotificationTap: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = MuhasebemNotificationTap()
+    private weak var original: UNUserNotificationCenterDelegate?
+    private var installed = false
+
+    func install() {
+        guard !installed else { return }
+        installed = true
+        let center = UNUserNotificationCenter.current()
+        original = center.delegate
+        center.delegate = self
+    }
+
+    /// Yalnızca uygulama içi göreli yol kabul edilir (ör. /bildirimler); dış adres veya // ile başlayan yol yok sayılır.
+    static func safePath(_ raw: Any?) -> String? {
+        guard let link = raw as? String, link.hasPrefix("/"), !link.hasPrefix("//"), link.count <= 200,
+              link.range(of: "^/[A-Za-z0-9/_\\-?=&.%]*$", options: .regularExpression) != nil else { return nil }
+        return link.hasPrefix("/app/") ? String(link.dropFirst(4)) : link
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+        if let path = Self.safePath(response.notification.request.content.userInfo["link"]) {
+            NotificationCenter.default.post(name: MuhasebemPushToken.opened, object: nil, userInfo: ["path": path])
+        }
+        if let original = original, original.responds(to: #selector(UNUserNotificationCenterDelegate.userNotificationCenter(_:didReceive:withCompletionHandler:))) {
+            original.userNotificationCenter?(center, didReceive: response, withCompletionHandler: completionHandler)
+        } else {
+            completionHandler()
+        }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        if let original = original, original.responds(to: #selector(UNUserNotificationCenterDelegate.userNotificationCenter(_:willPresent:withCompletionHandler:))) {
+            original.userNotificationCenter?(center, willPresent: notification, withCompletionHandler: completionHandler)
+        } else {
+            completionHandler([.banner, .sound, .badge])
+        }
+    }
 }

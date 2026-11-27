@@ -83,5 +83,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
 enum MuhasebemPushToken {
     static let storageKey = "muhasebem.push.fcmToken"
     static let didChange = Notification.Name("MuhasebemPushTokenDidChange")
+    static let opened = Notification.Name("MuhasebemNotificationOpened")
     static var current: String { UserDefaults.standard.string(forKey: storageKey) ?? "" }
 }
