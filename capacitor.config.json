@@ -8,5 +8,9 @@
     "allowNavigation": [
       "muhasebem.net.tr"
     ]
+  },
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#ffffff"
   }
 }
