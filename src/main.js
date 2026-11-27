@@ -28,6 +28,7 @@ app.innerHTML = `
    <button type="button" id="mode-business" data-mode="business" aria-pressed="true">İşletme</button>
    <button type="button" id="mode-boss" data-mode="boss" aria-pressed="false">Yapay Zeka<br>Patron Raporu</button>
   </div>
+  <button type="button" id="office-back" class="text-link office-back" hidden>‹ İşletme / Patron girişine dön</button>
   <h2 id="login-title" class="sr-only">İşletme Girişi</h2>
   <form id="login-form" class="login-card" novalidate>
    <div class="field"><label for="email">E-posta</label>
@@ -96,6 +97,7 @@ function setMode(mode) {
  $('#login-title').className = office ? 'office-title' : 'sr-only';
  $('#office-link').hidden = office;
  $('#business-link').hidden = !office;
+ $('#office-back').hidden = !office;
  $('#login-title').textContent = m.title;
  $('#submit').textContent = m.submit;
  $('#signup').textContent = m.signup;
@@ -110,6 +112,7 @@ function setMode(mode) {
 document.querySelectorAll('.mode-switch button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 $('#go-office').addEventListener('click', () => setMode('office'));
 $('#go-business').addEventListener('click', () => setMode('business'));
+$('#office-back').addEventListener('click', () => setMode('business'));
 
 function showView(name) {
  $('#view-login').hidden = name !== 'login';

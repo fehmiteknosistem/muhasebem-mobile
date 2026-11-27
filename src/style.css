@@ -69,3 +69,5 @@
 .engine-warning{padding:14px 16px;border:1px solid #f5c26b;border-radius:14px;background:#fff8e8;color:#6b4300;font-size:14px;line-height:1.45;text-align:left}
 .engine-warning strong{display:block;font-size:15px;margin-bottom:4px}.engine-warning p{margin:0 0 10px}
 .engine-warning a{display:inline-block;padding:8px 14px;border-radius:10px;background:#0b4f78;color:#fff;font-weight:600;text-decoration:none}
+
+.office-back{align-self:flex-start;margin:-6px 0 -6px}.office-back[hidden]{display:none}
