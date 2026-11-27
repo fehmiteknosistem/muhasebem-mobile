@@ -1,0 +1,71 @@
+/* Muhasebem mobil giriş: A (sekmeli giriş) + C (tekrar hoş geldiniz), lacivert + nane */
+:root{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0d3044;background:#f4f9fb;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}body{margin:0;background:#f4f9fb}
+.screen{min-height:100dvh;display:flex;justify-content:center;padding:max(env(safe-area-inset-top),0px) 0 max(env(safe-area-inset-bottom),0px)}
+.view{width:100%;max-width:440px;min-height:100dvh;display:flex;flex-direction:column;gap:24px;padding:clamp(28px,7vh,64px) 24px 20px}
+.view[hidden]{display:none}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+
+.head{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.logo{width:72px;height:50px;object-fit:contain}
+.head h1{margin:6px 0 0;font-size:28px;font-weight:800;letter-spacing:-.02em;color:#102f40}
+.tagline{margin:0;font-size:14px;color:#4f6574}
+
+.mode-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:#e3edf2;border-radius:14px}
+.mode-switch[hidden]{display:none}
+.mode-switch button{height:48px;line-height:1.2;padding:0 6px;border:0;border-radius:11px;background:transparent;color:#4f6574;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.mode-switch button[aria-pressed=true]{background:#fff;color:#102f40;font-weight:700;box-shadow:0 1px 3px rgba(16,47,64,.15)}
+
+.login-card{display:flex;flex-direction:column;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field>label{font-size:13px;font-weight:600;color:#2b4656}
+.input-wrap{display:flex;align-items:center;gap:10px;height:52px;padding:0 6px 0 14px;background:#fff;border:1px solid #cfdde5;border-radius:12px;color:#5f7685}
+.input-wrap:focus-within{border-color:#123848;box-shadow:0 0 0 3px rgba(72,170,152,.25)}
+.input-wrap svg{flex:0 0 auto}
+.input-wrap input{flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;font:inherit;font-size:16px;color:#0d3044}
+.input-wrap input::placeholder{color:#7b8c97}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;border-radius:10px;color:#5f7685;cursor:pointer}
+.options{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px;font-size:14px}
+.options label,.biometric-opt{display:flex;align-items:center;gap:8px;color:#2b4656}
+.options input,.biometric-opt input{width:18px;height:18px;accent-color:#123848}
+.options a{color:#1d6f65;font-weight:600;text-decoration:none}
+.biometric-opt{font-size:14px;min-height:32px}.biometric-opt[hidden]{display:none}
+.submit{height:54px;border:0;border-radius:14px;background:#123848;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.submit:active{background:#0c2836}
+.submit:disabled{opacity:.45;cursor:not-allowed}
+.biometric-fill{height:54px;display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #9fd8cd;border-radius:14px;background:#e6f6f2;color:#134a43;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.biometric-fill[hidden]{display:none}.biometric-fill:disabled{opacity:.5}
+.bio-icon{display:inline-flex;width:22px;height:22px}.bio-icon svg{width:22px;height:22px}
+.note{margin:0;min-height:18px;color:#4f6574;font-size:13px;text-align:center}
+
+.signup-footer{margin-top:auto;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;font-size:14px;color:#4f6574}
+.signup-footer a{min-height:44px;display:flex;align-items:center;color:#1d6f65;font-weight:700;text-decoration:none}
+.site-link{align-self:center;display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:#123848;font-size:14px;font-weight:700;letter-spacing:.01em;text-decoration:none}
+.site-link:active{color:#1d6f65}
+.signup-footer+.site-link{margin-top:-14px}
+.switch-footer{margin-top:-14px}.switch-footer[hidden]{display:none}
+.text-link{min-height:44px;border:0;background:transparent;padding:0;color:#1d6f65;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.office-title{margin:0;padding:12px;border-radius:14px;background:#e3edf2;color:#102f40;font-size:17px;font-weight:700;text-align:center}
+
+/* C: tekrar hoş geldiniz */
+.welcome{align-items:center;gap:28px;padding-top:clamp(36px,9vh,72px)}
+.welcome-who{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.avatar{width:76px;height:76px;margin-bottom:8px;border-radius:38px;background:#dff2ee;display:grid;place-items:center;font-size:26px;font-weight:800;color:#134a43}
+.welcome h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em;color:#102f40}
+.welcome-email{margin:0;font-size:15px;color:#2b4656;word-break:break-all}
+.welcome-mode{margin:0;font-size:13px;color:#5c7180}
+.welcome-bio{width:132px;height:132px;margin-top:8px;border-radius:66px;border:0;background:#123848;color:#a7e6db;display:grid;place-items:center;box-shadow:0 0 0 10px #dff2ee;cursor:pointer}
+.welcome-bio svg{width:58px;height:58px}
+.welcome-bio:active{background:#0c2836}
+.welcome-hint{margin:-8px 0 0;font-size:15px;font-weight:600;color:#2b4656}
+.welcome-actions{margin-top:auto;width:100%;display:flex;flex-direction:column;gap:6px}
+.secondary{height:54px;border:1px solid #cfdde5;border-radius:14px;background:#fff;color:#102f40;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.link-btn{min-height:44px;border:0;background:transparent;color:#1d6f65;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.welcome .site-link{margin-top:-14px}
+
+@media(max-height:700px){.view{gap:16px;padding-top:20px}.logo{width:56px;height:40px}.head h1{font-size:24px}.input-wrap,.submit,.biometric-fill,.secondary{height:48px}.welcome-bio{width:108px;height:108px}.welcome-bio svg{width:48px;height:48px}}
+
+/* Eski WebView / iOS uyarısı */
+.engine-warning{padding:14px 16px;border:1px solid #f5c26b;border-radius:14px;background:#fff8e8;color:#6b4300;font-size:14px;line-height:1.45;text-align:left}
+.engine-warning strong{display:block;font-size:15px;margin-bottom:4px}.engine-warning p{margin:0 0 10px}
+.engine-warning a{display:inline-block;padding:8px 14px;border-radius:10px;background:#0b4f78;color:#fff;font-weight:600;text-decoration:none}

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+android/.gradle/
+android/local.properties
+android/app/build/
+android/build/
+ios/Pods/
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+.env
+*.bak-*
+# Firebase Android client configuration is provisioned separately
+android/app/google-services.json

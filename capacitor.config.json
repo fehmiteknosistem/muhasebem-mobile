@@ -1,0 +1,12 @@
+{
+  "appId": "muhasebem.net.tr",
+  "appName": "Muhasebem",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor",
+    "allowNavigation": [
+      "muhasebem.net.tr"
+    ]
+  }
+}

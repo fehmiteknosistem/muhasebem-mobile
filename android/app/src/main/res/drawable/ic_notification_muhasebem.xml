@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bildirim çubuğu simgesi: Muhasebem "M" işareti, tek renk (Android bildirim simgeleri beyaz/şeffaf olmalı). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <group android:translateY="20">
+        <path android:pathData="M15,68 L34,24 Q37,16 43,24 L75,66"
+            android:strokeColor="#FFFFFFFF" android:strokeWidth="22"
+            android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
+        <path android:pathData="M88,24 L110,68"
+            android:strokeColor="#FFFFFFFF" android:strokeWidth="22"
+            android:strokeLineCap="round" android:fillColor="#00000000" />
+        <path android:pathData="M61,50 L86,21 Q91,15 95,23 L110,68"
+            android:strokeColor="#FFFFFFFF" android:strokeWidth="22"
+            android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
+    </group>
+</vector>
