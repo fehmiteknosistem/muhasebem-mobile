@@ -31,11 +31,12 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/asc"
           printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8"
-      - name: Arşivle (otomatik imzalama)
+      - name: Arşivle (imzasız; imza dışa aktarırken atılır)
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
           KID: ${{ secrets.ASC_KEY_ID }}
           ISS: ${{ secrets.ASC_ISSUER_ID }}
+        shell: bash -eo pipefail {0}
         run: |
           BUILD=$((100 + GITHUB_RUN_NUMBER))
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
@@ -43,8 +44,10 @@ jobs:
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_${KID}.p8" \
             -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" \
-            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="$BUILD" \
-            archive | xcbeautify || exit ${PIPESTATUS[0]}
+            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$BUILD" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive | xcbeautify
+          test -d "$RUNNER_TEMP/App.xcarchive"
       - name: TestFlight'a yükle
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
