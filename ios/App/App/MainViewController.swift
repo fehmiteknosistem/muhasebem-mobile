@@ -370,3 +370,29 @@ private final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
         target?.userContentController(userContentController, didReceive: message)
     }
 }
+
+/// Kök denetleyici: Capacitor web görünümünü (MainViewController) güvenli alanın içine yerleştirir.
+/// Böylece sitedeki sabit üst menü saat/çentik alanının, alt menü de ana ekran çizgisinin altına girmez
+/// ve kaydırma sırasında yerinde kalır.
+class SafeAreaContainerViewController: UIViewController {
+    private let bridgeController = MainViewController()
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .white
+        addChild(bridgeController)
+        let content: UIView = bridgeController.view
+        content.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(content)
+        NSLayoutConstraint.activate([
+            content.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            content.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            content.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        ])
+        bridgeController.didMove(toParent: self)
+    }
+
+    override var childForStatusBarStyle: UIViewController? { bridgeController }
+    override var childForStatusBarHidden: UIViewController? { bridgeController }
+}
