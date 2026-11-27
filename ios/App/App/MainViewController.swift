@@ -34,6 +34,20 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         guard let controller = webView?.configuration.userContentController else { return }
         controller.add(WeakScriptHandler(self), name: "muhasebem")
         controller.addUserScript(WKUserScript(source: Self.bridgeScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        NotificationCenter.default.addObserver(self, selector: #selector(pushTokenChanged), name: MuhasebemPushToken.didChange, object: nil)
+    }
+
+    // MARK: - Bildirim token'ı (yalnızca güvenilir /app/ sayfalarına)
+
+    @objc private func pushTokenChanged() {
+        DispatchQueue.main.async { [weak self] in self?.injectPushToken() }
+    }
+
+    private func injectPushToken() {
+        guard let url = webView?.url, url.scheme == "https", url.host == remoteHost, url.path.hasPrefix("/app/") else { return }
+        let token = MuhasebemPushToken.current
+        guard !token.isEmpty else { return }
+        webView?.evaluateJavaScript("window.__muhasebemPushToken=\(Self.jsString(token));", completionHandler: nil)
     }
 
     // MARK: - Mesaj yönlendirme
@@ -135,6 +149,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         }
         guard path.hasPrefix("/app/") || path == "/app" else { return }
         sessionProbe = false
+        injectPushToken()
         let mode = path.hasPrefix("/app/mali-musavir") ? "office" : (path.hasPrefix("/app/patron") ? "boss" : "business")
         UserDefaults.standard.set(mode, forKey: sessionModeKey)
         if !enteredApp {
@@ -328,6 +343,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         return;
       }
       if (location.protocol !== 'https:' || location.host !== 'muhasebem.net.tr') return;
+      window.MuhasebemPush = { getToken: function () { return String(window.__muhasebemPushToken || ''); } };
       window.MuhasebemPdf = { savePdf: function (b, n) { post('pdf', { data: String(b), name: String(n || 'fatura.pdf') }); } };
       var last = null;
       function report() { if (location.pathname !== last) { last = location.pathname; post('page', { path: last }); } }

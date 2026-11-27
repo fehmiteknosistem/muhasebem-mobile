@@ -1,13 +1,28 @@
 import UIKit
 import Capacitor
+import UserNotifications
+import FirebaseCore
+import FirebaseMessaging
 
 @UIApplicationMain
-class AppDelegate: UIResponder, UIApplicationDelegate {
+class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
 
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // Firebase (FCM): iOS cihaz token'ı sunucudaki /mobile-push-devices kaydına MuhasebemPush köprüsüyle verilir.
+        let options = FirebaseOptions(googleAppID: "1:177350841794:ios:ce3452b2bc5e7a0a44325b", gcmSenderID: "177350841794")
+        options.apiKey = "AIzaSyD_ENMJ_eiBkCY2GiRB2aiHCH5BLQ9MIbU"
+        options.projectID = "muhasebem-4a3c2"
+        options.bundleID = "tr.net.muhasebem.app"
+        FirebaseApp.configure(options: options)
+        Messaging.messaging().delegate = self
+        // İzin daha önce verildiyse her açılışta APNs kaydını tazele.
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            if settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional {
+                DispatchQueue.main.async { application.registerForRemoteNotifications() }
+            }
+        }
         return true
     }
 
@@ -46,4 +61,27 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return ApplicationDelegateProxy.shared.application(application, continue: userActivity, restorationHandler: restorationHandler)
     }
 
+    // MARK: - Bildirimler (APNs → FCM)
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        Messaging.messaging().apnsToken = deviceToken
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
+    }
+
+    func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
+        guard let token = fcmToken, !token.isEmpty else { return }
+        UserDefaults.standard.set(token, forKey: MuhasebemPushToken.storageKey)
+        NotificationCenter.default.post(name: MuhasebemPushToken.didChange, object: nil)
+    }
+}
+
+/// FCM token'ının saklandığı yer ve değişim bildirimi (token günlüğe yazılmaz).
+enum MuhasebemPushToken {
+    static let storageKey = "muhasebem.push.fcmToken"
+    static let didChange = Notification.Name("MuhasebemPushTokenDidChange")
+    static var current: String { UserDefaults.standard.string(forKey: storageKey) ?? "" }
 }
