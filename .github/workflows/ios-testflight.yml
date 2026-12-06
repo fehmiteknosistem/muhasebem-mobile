@@ -1,10 +1,11 @@
 # Muhasebem iOS → TestFlight
-# Yalnızca "ios-v*" etiketi gönderildiğinde (ör. ios-v1.2-3) çalışır.
+# iOS sürüm etiketleri ve App Review düzeltme dalı TestFlight derlemesini başlatır.
 # Secret'lar: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, DIST_P12_BASE64, DIST_P12_PASSWORD, APPSTORE_PROFILE_BASE64
 name: iOS TestFlight
 on:
   push:
     tags: ['ios-v*']
+    branches: ['fix/ios-app-review-registration']
 concurrency: ios-testflight
 jobs:
   build:
