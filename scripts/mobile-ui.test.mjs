@@ -17,15 +17,24 @@ function boot(userAgent, setup) {
 }
 const $ = (w, s) => w.document.querySelector(s);
 const submit = (w) => $(w, '#login-form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
-test('iOS keeps existing account login and password recovery without registration links', () => {
-  const w = boot(null, (win) => { win.Capacitor.getPlatform = () => 'ios'; });
+test('iOS keeps account login and a non-interactive site label without registration links', () => {
+  const w = boot(null, (win) => {
+    win.Capacitor.getPlatform = () => 'ios';
+    nativeBridge(win);
+  });
   for (const mode of ['#mode-business', '#mode-boss', '#go-office']) {
     $(w, mode).click();
     assert.equal($(w, '#signup'), null);
-    assert.equal($(w, '.site-link'), null);
     assert.ok($(w, '#forgot').href.endsWith('/giris'));
     assert.equal($(w, '#submit').disabled, false);
   }
+  for (const view of ['#view-login', '#view-welcome']) {
+    const footer = $(w, `${view} .site-link`);
+    assert.equal(footer.tagName, 'SPAN');
+    assert.equal(footer.textContent, 'muhasebem.net.tr');
+    footer.click();
+  }
+  assert.ok(!w.calls.some(([action]) => action === 'site'));
   w.close();
 });
 test('iOS WebView removes hosted registration links and leaves password recovery available', async () => {

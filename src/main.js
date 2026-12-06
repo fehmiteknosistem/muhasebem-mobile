@@ -15,7 +15,9 @@ const icon = {
  eye: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
  finger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11v3a8 8 0 0 1-1.5 4.7"/><path d="M8.5 9.5a3.5 3.5 0 0 1 7 1.5v1.5a12 12 0 0 1-.8 4.3"/><path d="M5.5 14.5a12 12 0 0 0 .5-3.5 6 6 0 0 1 9.6-4.8"/><path d="M18.4 9a6 6 0 0 1 .6 2.6V13"/><path d="M3.5 9.5A9 9 0 0 1 17 4.2"/></svg>',
 };
-const siteLink = isIOS ? '' : `<a class="site-link" href="${SITE_URL}">muhasebem.net.tr</a>`;
+const siteFooter = isIOS
+ ? '<span class="site-link">muhasebem.net.tr</span>'
+ : `<a class="site-link" href="${SITE_URL}">muhasebem.net.tr</a>`;
 const app = document.querySelector('#app');
 app.innerHTML = `
 <main class="screen">
@@ -45,7 +47,7 @@ app.innerHTML = `
   ${isIOS ? '' : `<div class="signup-footer"><span>Hesabınız yok mu?</span><a id="signup" href="${MODES.business.signupUrl}">İşletme kaydı oluştur</a></div>`}
   <div class="signup-footer switch-footer" id="office-link"><span>Mali müşavir misiniz?</span><button type="button" id="go-office" class="text-link">Mali müşavir girişi</button></div>
   <div class="signup-footer switch-footer" id="business-link" hidden><span>İşletme misiniz?</span><button type="button" id="go-business" class="text-link">İşletme girişi</button></div>
-  ${siteLink}
+  ${siteFooter}
  </section>
  <section id="view-welcome" class="view welcome" hidden>
   <img class="logo" src="/logo-mark.svg" alt="Muhasebem logosu">
@@ -62,7 +64,7 @@ app.innerHTML = `
    <button type="button" id="welcome-password" class="secondary">Şifreyle giriş yap</button>
    <button type="button" id="welcome-other" class="link-btn">Başka bir hesap kullan</button>
   </div>
-  ${siteLink}
+  ${siteFooter}
  </section>
 </main>`;
 
@@ -220,7 +222,7 @@ $('#forgot').addEventListener('click', () => {
  if (remember.checked) localStorage.setItem(rememberKey(), email.value.trim());
 });
 // muhasebem.net.tr bağlantısı uygulamanın içinde değil, telefonun tarayıcısında açılır.
-document.querySelectorAll('.site-link').forEach((a) => a.addEventListener('click', (event) => {
+document.querySelectorAll('a.site-link').forEach((a) => a.addEventListener('click', (event) => {
  if (window.MuhasebemLogin && typeof window.MuhasebemLogin.openSite === 'function') {
   event.preventDefault();
   window.MuhasebemLogin.openSite();

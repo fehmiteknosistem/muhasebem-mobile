@@ -41,7 +41,7 @@
 .signup-footer{margin-top:auto;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;font-size:14px;color:#4f6574}
 .signup-footer a{min-height:44px;display:flex;align-items:center;color:#1d6f65;font-weight:700;text-decoration:none}
 .site-link{align-self:center;display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:#123848;font-size:14px;font-weight:700;letter-spacing:.01em;text-decoration:none}
-.site-link:active{color:#1d6f65}
+a.site-link:active{color:#1d6f65}
 .signup-footer+.site-link{margin-top:-14px}
 .switch-footer{margin-top:-14px}.switch-footer[hidden]{display:none}
 .text-link{min-height:44px;border:0;background:transparent;padding:0;color:#1d6f65;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
