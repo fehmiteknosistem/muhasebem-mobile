@@ -9,7 +9,7 @@ function boot(userAgent, setup) {
     url: 'https://muhasebem.net.tr/', runScripts: 'outside-only'
   });
   if (userAgent) Object.defineProperty(dom.window.navigator, 'userAgent', { value: userAgent });
-  dom.window.Capacitor = { isNativePlatform: () => false };
+  dom.window.Capacitor = { isNativePlatform: () => false, getPlatform: () => 'web' };
   dom.window.PushNotifications = {};
   if (setup) setup(dom.window);
   dom.window.eval(source);
@@ -17,6 +17,35 @@ function boot(userAgent, setup) {
 }
 const $ = (w, s) => w.document.querySelector(s);
 const submit = (w) => $(w, '#login-form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+test('iOS keeps existing account login and password recovery without registration links', () => {
+  const w = boot(null, (win) => { win.Capacitor.getPlatform = () => 'ios'; });
+  for (const mode of ['#mode-business', '#mode-boss', '#go-office']) {
+    $(w, mode).click();
+    assert.equal($(w, '#signup'), null);
+    assert.equal($(w, '.site-link'), null);
+    assert.ok($(w, '#forgot').href.endsWith('/giris'));
+    assert.equal($(w, '#submit').disabled, false);
+  }
+  w.close();
+});
+test('iOS WebView removes hosted registration links and leaves password recovery available', async () => {
+  const swift = readFileSync(new URL('../ios/App/App/MainViewController.swift', import.meta.url), 'utf8');
+  const [, bridge] = swift.match(/private static let bridgeScript = """\n([\s\S]*?)\n\s*"""/);
+  const { window: w } = new JSDOM('<!doctype html><html><body></body></html>', {
+    url: 'https://muhasebem.net.tr/app/giris', runScripts: 'outside-only'
+  });
+  const actions = [];
+  w.webkit = { messageHandlers: { muhasebem: { postMessage: (data) => actions.push(data.action) } } };
+  w.eval(bridge);
+  w.document.body.innerHTML = '<a href="/kayit">İşletme</a><a href="/app/mali-musavir/kayit?source=login">Büro</a><button>Parolamı unuttum</button>';
+  await Promise.resolve();
+  assert.equal(w.document.querySelectorAll('a').length, 0);
+  assert.equal(w.document.querySelector('button').textContent, 'Parolamı unuttum');
+  w.history.pushState({}, '', '/app/mali-musavir/kayit');
+  await new Promise((resolve) => w.setTimeout(resolve, 0));
+  assert.ok(actions.includes('registrationPage'));
+  w.close();
+});
 function nativeBridge(w, statusDetail) {
   w.calls = [];
   w.MuhasebemLogin = { login: (...a) => w.calls.push(['login', ...a]), enrollNextLogin: (m) => w.calls.push(['enroll', m]), openSite: () => w.calls.push(['site']) };

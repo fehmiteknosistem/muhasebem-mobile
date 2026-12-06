@@ -3,6 +3,7 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import './style.css';
 const base = 'https://muhasebem.net.tr';
 const SITE_URL = `${base}/`;
+const isIOS = Capacitor.getPlatform() === 'ios';
 const MODES = {
  business: { tab: 'İşletme', title: 'İşletme Girişi', submit: 'İşletme hesabıyla giriş yap', signup: 'İşletme kaydı oluştur', signupUrl: `${base}/kayit`, forgotUrl: `${base}/app/giris`, label: 'İşletme hesabı' },
  boss: { tab: 'Yapay Zeka Patron Raporu', title: 'Yapay Zeka Patron Raporu Girişi', submit: 'Yapay Zeka Patron Raporuna giriş yap', signup: 'İşletme kaydı oluştur', signupUrl: `${base}/kayit`, forgotUrl: `${base}/app/giris`, label: 'Yapay Zeka Patron Raporu' },
@@ -14,7 +15,7 @@ const icon = {
  eye: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
  finger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11v3a8 8 0 0 1-1.5 4.7"/><path d="M8.5 9.5a3.5 3.5 0 0 1 7 1.5v1.5a12 12 0 0 1-.8 4.3"/><path d="M5.5 14.5a12 12 0 0 0 .5-3.5 6 6 0 0 1 9.6-4.8"/><path d="M18.4 9a6 6 0 0 1 .6 2.6V13"/><path d="M3.5 9.5A9 9 0 0 1 17 4.2"/></svg>',
 };
-const siteLink = `<a class="site-link" href="${SITE_URL}">muhasebem.net.tr</a>`;
+const siteLink = isIOS ? '' : `<a class="site-link" href="${SITE_URL}">muhasebem.net.tr</a>`;
 const app = document.querySelector('#app');
 app.innerHTML = `
 <main class="screen">
@@ -41,7 +42,7 @@ app.innerHTML = `
    <button class="biometric-fill" id="biometric-fill" type="button"><span class="bio-icon">${icon.finger}</span>Face ID ile giriş</button>
    <p class="note" id="note" role="status"></p>
   </form>
-  <div class="signup-footer"><span>Hesabınız yok mu?</span><a id="signup" href="${MODES.business.signupUrl}">İşletme kaydı oluştur</a></div>
+  ${isIOS ? '' : `<div class="signup-footer"><span>Hesabınız yok mu?</span><a id="signup" href="${MODES.business.signupUrl}">İşletme kaydı oluştur</a></div>`}
   <div class="signup-footer switch-footer" id="office-link"><span>Mali müşavir misiniz?</span><button type="button" id="go-office" class="text-link">Mali müşavir girişi</button></div>
   <div class="signup-footer switch-footer" id="business-link" hidden><span>İşletme misiniz?</span><button type="button" id="go-business" class="text-link">İşletme girişi</button></div>
   ${siteLink}
@@ -100,8 +101,11 @@ function setMode(mode) {
  $('#office-back').hidden = !office;
  $('#login-title').textContent = m.title;
  $('#submit').textContent = m.submit;
- $('#signup').textContent = m.signup;
- $('#signup').href = m.signupUrl;
+ const signup = $('#signup');
+ if (signup) {
+  signup.textContent = m.signup;
+  signup.href = m.signupUrl;
+ }
  $('#forgot').href = m.forgotUrl;
  password.value = '';
  password.type = 'password';

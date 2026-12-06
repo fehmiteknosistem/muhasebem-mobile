@@ -6,7 +6,7 @@ import Security
 import UserNotifications
 
 /// Android MainActivity köprülerinin iOS karşılığı:
-/// - MuhasebemLogin: yerel giriş ekranındaki bilgilerle sunucudaki güvenli giriş sayfasını otomatik doldurur; siteyi Safari'de açar.
+/// - MuhasebemLogin: yerel giriş ekranındaki bilgilerle sunucudaki güvenli giriş sayfasını otomatik doldurur.
 /// - MuhasebemBiometric: giriş bilgilerini Face ID / Touch ID korumalı Anahtar Zinciri'nde saklar ve doldurur.
 /// - MuhasebemPdf: web panelinde üretilen PDF'i paylaşım menüsüyle (Dosyalar'a kaydet vb.) sunar.
 /// - Oturum hatırlama: son giriş türünü saklar, açılışta oturum geçerliyse doğrudan panele geçer.
@@ -106,9 +106,8 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
             guard let mode = mode, let email = body["email"] as? String, let password = body["password"] as? String,
                   !email.isEmpty, !password.isEmpty, email.count <= 254, password.count <= 1024 else { return }
             startLogin(email: email, password: password, mode: mode)
-        case "openSite" where isLocal:
-            // Giriş ekranındaki "muhasebem.net.tr" bağlantısı: sabit adres, Safari'de açılır.
-            if let url = URL(string: remoteBase + "/") { UIApplication.shared.open(url) }
+        case "registrationPage" where isRemote:
+            webView?.load(URLRequest(url: localStart))
         case "enroll" where isLocal:
             guard let mode = mode, biometryAvailable() else { return }
             enrollmentRequested = true
@@ -372,8 +371,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
       if (location.protocol === 'capacitor:' && location.host === 'localhost') {
         window.MuhasebemLogin = {
           login: function (e, p, m) { post('login', { email: String(e), password: String(p), mode: String(m) }); },
-          enrollNextLogin: function (m) { post('enroll', { mode: String(m) }); },
-          openSite: function () { post('openSite'); }
+          enrollNextLogin: function (m) { post('enroll', { mode: String(m) }); }
         };
         window.MuhasebemBiometric = {
           status: function (m) { post('bioStatus', { mode: String(m) }); },
@@ -384,10 +382,40 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         return;
       }
       if (location.protocol !== 'https:' || location.host !== 'muhasebem.net.tr') return;
+      var registrationPaths = ['/kayit', '/app/kayit', '/app/mali-musavir/kayit'];
+      function isRegistration(address) {
+        try {
+          var url = new URL(address, location.href);
+          return url.hostname === location.hostname && registrationPaths.indexOf(url.pathname.replace(/[/]+$/, '')) !== -1;
+        } catch (_) { return false; }
+      }
+      if (isRegistration(location.href)) { post('registrationPage'); return; }
+      // Vue renders the hosted login and password recovery pages after the document loads.
+      function removeRegistrationLink(link) {
+        if (isRegistration(link.href)) link.remove();
+      }
+      function removeRegistrationLinks(node) {
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        if (node.matches('a[href]')) removeRegistrationLink(node);
+        node.querySelectorAll('a[href]').forEach(removeRegistrationLink);
+      }
+      new MutationObserver(function (changes) {
+        changes.forEach(function (change) {
+          if (change.type === 'attributes') removeRegistrationLinks(change.target);
+          change.addedNodes.forEach(removeRegistrationLinks);
+        });
+      }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] });
+      document.addEventListener('click', function (event) {
+        var link = event.target.closest && event.target.closest('a[href]');
+        if (link && isRegistration(link.href)) { event.preventDefault(); event.stopImmediatePropagation(); }
+      }, true);
       window.MuhasebemPush = { platform: 'ios', get permission() { return String(window.__muhasebemPushPermission || ''); }, getToken: function () { return String(window.__muhasebemPushToken || ''); } };
       window.MuhasebemPdf = { savePdf: function (b, n) { post('pdf', { data: String(b), name: String(n || 'fatura.pdf') }); } };
       var last = null;
-      function report() { if (location.pathname !== last) { last = location.pathname; post('page', { path: last }); } }
+      function report() {
+        if (isRegistration(location.href)) { post('registrationPage'); return; }
+        if (location.pathname !== last) { last = location.pathname; post('page', { path: last }); }
+      }
       ['pushState', 'replaceState'].forEach(function (k) {
         var original = history[k];
         history[k] = function () { var r = original.apply(this, arguments); setTimeout(report, 0); return r; };
